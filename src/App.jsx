@@ -34,7 +34,7 @@ import {
   Package,
   Play,
   Square,
-  ClipboardPlus
+  FilePlus2
 } from 'lucide-react';
 
 // Kundentypen mit Smiley & Farb-Badge
@@ -1522,7 +1522,7 @@ Leistung: Großer Kundendienst + Räderwechsel
               onClick={() => openCustomOrderModal()}
               className="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 shadow-sm transition"
             >
-              <ClipboardPlus className="w-4 h-4" />
+              <FilePlus2 className="w-4 h-4" />
               <span className="hidden sm:inline">Freier Auftrag</span>
             </button>
 
@@ -1848,7 +1848,7 @@ Leistung: Großer Kundendienst + Räderwechsel
                                 onClick={() => openCustomOrderModal(vehicle.id)}
                                 className="text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-100 px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition"
                               >
-                                <ClipboardPlus className="w-3.5 h-3.5" /> Digitalen Auftrag starten
+                                <FilePlus2 className="w-3.5 h-3.5" /> Digitalen Auftrag starten
                               </button>
                             </div>
                           </div>
@@ -2020,7 +2020,7 @@ Leistung: Großer Kundendienst + Räderwechsel
                   onClick={() => openCustomOrderModal()}
                   className="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition"
                 >
-                  <ClipboardPlus className="w-4 h-4" /> Neuer freier Auftrag
+                  <FilePlus2 className="w-4 h-4" /> Neuer freier Auftrag
                 </button>
                 <button
                   type="button"
@@ -2044,7 +2044,7 @@ Leistung: Großer Kundendienst + Räderwechsel
                     onClick={() => openCustomOrderModal()}
                     className="bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center gap-2 shadow-sm"
                   >
-                    <ClipboardPlus className="w-4 h-4" /> Freien Auftrag schreiben
+                    <FilePlus2 className="w-4 h-4" /> Freien Auftrag schreiben
                   </button>
                   <button
                     onClick={() => setActiveTab('templates')}
@@ -3044,7 +3044,7 @@ Leistung: Großer Kundendienst + Räderwechsel
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <ClipboardPlus className="w-5 h-5 text-blue-600" />
+                <FilePlus2 className="w-5 h-5 text-blue-600" />
                 <h3 className="text-lg font-bold text-slate-900">
                   Digitalen Auftrag schreiben
                 </h3>
