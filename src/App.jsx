@@ -346,25 +346,45 @@ export default function App() {
   const [scanSelectedVehicleId, setScanSelectedVehicleId] = useState('');
   const [newScanItemText, setNewScanItemText] = useState('');
 
-  // LocalStorage Sync
+  // LocalStorage Sync (mit Quota-Schutz, damit große Fotos keinen weißen Bildschirm auslösen)
   useEffect(() => {
-    localStorage.setItem('kfz_vehicles', JSON.stringify(vehicles));
+    try {
+      localStorage.setItem('kfz_vehicles', JSON.stringify(vehicles));
+    } catch (err) {
+      console.warn('LocalStorage Speicherlimit für Fahrzeuge erreicht:', err);
+    }
   }, [vehicles]);
 
   useEffect(() => {
-    localStorage.setItem('kfz_templates', JSON.stringify(templates));
+    try {
+      localStorage.setItem('kfz_templates', JSON.stringify(templates));
+    } catch (err) {
+      console.warn('LocalStorage Speicherlimit für Vorlagen erreicht:', err);
+    }
   }, [templates]);
 
   useEffect(() => {
-    localStorage.setItem('kfz_history', JSON.stringify(history));
+    try {
+      localStorage.setItem('kfz_history', JSON.stringify(history));
+    } catch (err) {
+      console.warn('LocalStorage Speicherlimit für Historie erreicht:', err);
+    }
   }, [history]);
 
   useEffect(() => {
-    localStorage.setItem('kfz_active_services', JSON.stringify(activeServices));
+    try {
+      localStorage.setItem('kfz_active_services', JSON.stringify(activeServices));
+    } catch (err) {
+      console.warn('LocalStorage Speicherlimit für aktive Services erreicht:', err);
+    }
   }, [activeServices]);
 
   useEffect(() => {
-    localStorage.setItem('kfz_smart_notes', JSON.stringify(smartNotes));
+    try {
+      localStorage.setItem('kfz_smart_notes', JSON.stringify(smartNotes));
+    } catch (err) {
+      console.warn('LocalStorage Speicherlimit für Notizen erreicht:', err);
+    }
   }, [smartNotes]);
 
   useEffect(() => {
@@ -842,19 +862,62 @@ export default function App() {
     files.forEach((file) => {
       const reader = new FileReader();
       reader.onloadend = () => {
-        const photoObj = {
-          id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          url: reader.result,
-          caption: ''
-        };
-        setActiveServices((prev) =>
-          prev.map((srv) => {
-            if (srv.id === serviceId) {
-              return { ...srv, photos: [...(srv.photos || []), photoObj] };
+        // Bild automatisch auf max. 1280px komprimieren, damit LocalStorage nicht überläuft
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxDim = 1280;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
             }
-            return srv;
-          })
-        );
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          let compressedUrl = reader.result;
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, width, height);
+            compressedUrl = canvas.toDataURL('image/jpeg', 0.78);
+          }
+
+          const photoObj = {
+            id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            url: compressedUrl,
+            caption: ''
+          };
+          setActiveServices((prev) =>
+            prev.map((srv) => {
+              if (srv.id === serviceId) {
+                return { ...srv, photos: [...(srv.photos || []), photoObj] };
+              }
+              return srv;
+            })
+          );
+        };
+        img.onerror = () => {
+          const photoObj = {
+            id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            url: reader.result,
+            caption: ''
+          };
+          setActiveServices((prev) =>
+            prev.map((srv) =>
+              srv.id === serviceId
+                ? { ...srv, photos: [...(srv.photos || []), photoObj] }
+                : srv
+            )
+          );
+        };
+        img.src = reader.result;
       };
       reader.readAsDataURL(file);
     });
@@ -889,25 +952,44 @@ export default function App() {
     const serviceToFinish = activeServices.find((srv) => srv.id === serviceId);
     if (!serviceToFinish) return;
 
+    // Laufende Stoppuhr beim Abschließen automatisch sauber beenden & verbuchen
+    let finalTimeEntries = [...(serviceToFinish.timeEntries || [])];
+    if (serviceToFinish.timerStartedAt) {
+      const elapsedMinutes = Math.max(
+        1,
+        Math.round((Date.now() - serviceToFinish.timerStartedAt) / 60000)
+      );
+      finalTimeEntries.push({
+        id: 'time_' + Date.now(),
+        description: 'Stoppuhr-Erfassung (Autom. Abschluss)',
+        minutes: elapsedMinutes,
+        hourlyRate: Number(serviceToFinish.hourlyRate) || 85
+      });
+    }
+
+    const now = new Date();
+    const day = String(now.getDate()).padStart(2, '0');
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const year = String(now.getFullYear());
+
     const completedService = {
       ...serviceToFinish,
-      completedDate: new Date().toLocaleDateString('de-DE', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
-      })
+      timerStartedAt: null,
+      timeEntries: finalTimeEntries,
+      completedDate: `${day}.${month}.${year}`
     };
 
-    setVehicles(
-      vehicles.map((v) => {
-        if (v.id === serviceToFinish.vehicle.id) {
-          return { ...v, mileage: serviceToFinish.currentMileage };
-        }
-        return v;
-      })
-    );
+    if (serviceToFinish.vehicle?.id) {
+      setVehicles((prevVehicles) =>
+        prevVehicles.map((v) =>
+          v.id === serviceToFinish.vehicle.id
+            ? { ...v, mileage: serviceToFinish.currentMileage }
+            : v
+        )
+      );
+    }
 
-    setHistory([completedService, ...history]);
+    setHistory((prevHistory) => [completedService, ...prevHistory]);
     const remaining = activeServices.filter((srv) => srv.id !== serviceId);
     setActiveServices(remaining);
 
@@ -2932,6 +3014,7 @@ Leistung: Großer Kundendienst + Räderwechsel
             ) : (
               (() => {
                 const filteredHistory = history.filter((record) => {
+                  if (!record || !record.vehicle) return false;
                   const query = historySearchQuery.trim();
                   if (!query) return true;
                   return (
@@ -2953,16 +3036,18 @@ Leistung: Großer Kundendienst + Räderwechsel
                 }
 
                 const groupedByYear = filteredHistory.reduce((acc, record) => {
-                  const year = record.completedDate
-                    ? record.completedDate.split('.')[2] || 'Unbekannt'
-                    : 'Unbekannt';
+                  const dateParts = String(record.completedDate || '').split('.');
+                  const year =
+                    dateParts.length >= 3 && dateParts[2]
+                      ? dateParts[2]
+                      : String(new Date().getFullYear());
                   if (!acc[year]) acc[year] = [];
                   acc[year].push(record);
                   return acc;
                 }, {});
 
                 const sortedYears = Object.keys(groupedByYear).sort((a, b) =>
-                  b.localeCompare(a)
+                  String(b).localeCompare(String(a))
                 );
 
                 return (
